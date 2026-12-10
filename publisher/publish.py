@@ -309,7 +309,8 @@ def split_key(key):
 def try_comment(plat, s, text):
     kind, _ = split_key(plat)
     try:
-        COMMENTERS[kind](s["id"], text, accounts().get(plat, {}).get("token"))
+        # Facebook reels take comments on the video, not on the reel post id.
+        COMMENTERS[kind](s.get("video_id") or s["id"], text, accounts().get(plat, {}).get("token"))
         s["comment"] = "done"
         s.pop("comment_error", None)
     except Exception as e:  # noqa: BLE001 - any failure is retried next run
@@ -367,6 +368,8 @@ def run(queue, status, t, live=None):
             try:
                 res = POSTERS[kind](p, ident, accounts().get(plat, {}).get("token"))
                 s.update(state="posted", at=stamp(), id=res["id"], link=res.get("link"))
+                if res.get("video_id"):
+                    s["video_id"] = res["video_id"]
                 s.pop("error", None)
                 if first_comment:
                     s["comment"] = "pending"
