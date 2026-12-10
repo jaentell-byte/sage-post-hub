@@ -1,1 +1,27 @@
-[]
+[
+  {
+    "key": "fb:1502552602945132",
+    "platform": "facebook",
+    "name": "Just 4 Baby"
+  },
+  {
+    "key": "fb:1389369240928024",
+    "platform": "facebook",
+    "name": "Just 4 You Digital and Gifts"
+  },
+  {
+    "key": "ig:17841403285652689",
+    "platform": "instagram",
+    "name": "@jaentell"
+  },
+  {
+    "key": "fb:494289013765626",
+    "platform": "facebook",
+    "name": "Goldens Happy Wags"
+  },
+  {
+    "key": "tiktok",
+    "platform": "tiktok",
+    "name": "TikTok (via Buffer)"
+  }
+]
