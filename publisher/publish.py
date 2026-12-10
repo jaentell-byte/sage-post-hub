@@ -385,12 +385,50 @@ def run(queue, status, t, live=None):
     return changed
 
 
+def run_actions(queue, status):
+    """One-off jobs from queue.json "actions": list_posts / delete_post on a Facebook Page.
+    Each action runs once; its result is stored in status["_actions"][id]."""
+    done = status.setdefault("_actions", {})
+    changed = False
+    for a in queue.get("actions", []):
+        aid, acc = a.get("id"), a.get("account", "")
+        if not aid or aid in done:
+            continue
+        tok = accounts().get(acc, {}).get("token")
+        kind, ident = split_key(acc)
+        res = {"at": stamp()}
+        try:
+            if not tok or kind != "fb":
+                raise PostError("Account not connected or not a Facebook Page")
+            if a.get("type") == "list_posts":
+                items, url = [], f"{G}/{ident}/posts"
+                params = {"fields": "id,message,created_time,permalink_url", "limit": 100, "access_token": tok}
+                while url and len(items) < 300:
+                    d = call("GET", url, params=params)
+                    items += [{"id": x["id"], "when": x.get("created_time"), "link": x.get("permalink_url"),
+                               "text": (x.get("message") or "")[:160]} for x in d.get("data", [])]
+                    url, params = d.get("paging", {}).get("next"), None
+                res.update(state="done", posts=items)
+            elif a.get("type") == "delete_post":
+                call("DELETE", f"{G}/{a['post_id']}", params={"access_token": tok})
+                res.update(state="done", deleted=a["post_id"])
+            else:
+                raise PostError("Unknown action")
+        except Exception as e:  # noqa: BLE001
+            res.update(state="failed", error=scrub(e))
+        done[aid] = res
+        changed = True
+        print(f"ACTION {aid}: {res['state']}")
+    return changed
+
+
 def main():
     queue = load(QUEUE, {"posts": []})
     status = load(STATUS, {})
     live = connected()
     print("Connected:", ", ".join(sorted(live)) or "nothing yet")
-    if run(queue, status, now(), live):
+    acted = run_actions(queue, status)
+    if run(queue, status, now(), live) or acted:
         save(STATUS, status)
         print("status.json updated")
     else:
