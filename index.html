@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sage Post Hub</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, confident control room for a small brand. IDEA: a printed weekly planner with 3 slots a day.
+   PICTURE: the week board itself. COLOUR: forest green ground, sage support, coral accent. TYPE: Outfit + Inter. LAYOUT: top bar, tabs, board. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f5,#0e1612);--card:light-dark(#fff,#16221c);--ink:light-dark(#14231b,#e6efe8);--mute:light-dark(#5d6f64,#93a89a);
+--line:light-dark(#dfe7e1,#25362d);--forest:#183a2c;--sage:light-dark(#dcebdc,#20382b);--accent:#ff6a3d;--ok:#1f9d61;--warn:#d98b00;--bad:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:96px;resize:vertical}
+label{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}.btn.s{min-height:36px;padding:0 12px;font-size:13px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--mute)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--forest);color:#eef6ef;padding:16px max(4vw,14px) 0}
+.top .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:1240px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+.logo h1{font-size:24px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1)}
+.dot{width:9px;height:9px;border-radius:50%;background:#9bb;flex:none}
+.tabs{display:flex;gap:4px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
+.tab{background:none;border:0;color:#cfe0d3;padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600;min-height:44px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header class="top">
+  <div class="row">
+    <div class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#9bbf9a"/><path d="M10 22c2-8 8-12 15-12-1 7-5 13-13 13" fill="#183a2c"/><path d="M11 23l9-9" stroke="#9bbf9a" stroke-width="1.6"/></svg>
+      <h1>Sage Post Hub</h1>
+    </div>
+    <span class="pill" id="robot"><span class="dot"></span><span>Robot: not connected</span></span>
+    <button class="btn s" id="runNow" type="button">Run robot now</button>
+    <button class="btn p" id="newPost" type="button">+ New post</button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="week" aria-selected="true">This week</button>
+    <button class="tab" role="tab" data-v="queue" aria-selected="false">All posts</button>
+    <button class="tab" role="tab" data-v="accounts" aria-selected="false">Accounts</button>
+    <button class="tab" role="tab" data-v="settings" aria-selected="false">Settings</button>
+  </nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+.view{display:none}.view.on{display:block}
+.msg{padding:12px 14px;border-radius:10px;background:var(--sage);margin-bottom:16px}
+.msg.bad{background:light-dark(#fde8e8,#3a1c1c)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:220px;display:flex;flex-direction:column;gap:8px}
+.day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.day h3{font-size:16px;display:flex;justify-content:space-between;align-items:baseline}
+.meter{display:flex;gap:3px;flex-wrap:wrap}
+.meter span{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--sage);white-space:nowrap}
+.meter span.full{background:var(--ok);color:#fff}.meter span.low{background:light-dark(#ffe6dc,#4a2a1f)}
+.chip{display:flex;gap:8px;align-items:center;padding:6px;border-radius:10px;border:1px solid var(--line);cursor:pointer;background:none;text-align:start;width:100%}
+.chip img,.thumb{width:40px;height:52px;object-fit:cover;border-radius:6px;background:var(--sage);flex:none}
+.chip b{display:block;font-size:13px}.chip small{color:var(--mute);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.add{margin-top:auto;border:1px dashed var(--line);background:none;border-radius:10px;min-height:40px;cursor:pointer;color:var(--mute)}
+@media(max-width:900px){.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
+</style>
+<main>
+  <div id="note"></div>
+
+  <section class="view on" id="v-week">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <h2 style="font-size:30px" id="weekTitle">This week</h2>
+      <div style="display:flex;gap:6px"><button class="btn s" id="prevW" type="button">← Previous</button><button class="btn s" id="thisW" type="button">Today</button><button class="btn s" id="nextW" type="button">Next →</button></div>
+    </div>
+    <p class="muted small" id="goalLine">Goal: 3 posts a day on every account. Coral numbers still need posts.</p>
+    <div class="week" id="week"></div>
+  </section>
+
+<style>
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.filters .btn[aria-pressed=true]{background:var(--forest);color:#fff;border-color:var(--forest)}
+.list{display:grid;gap:10px}
+.post{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.post .thumb{width:64px;height:84px}
+.post h3{font-size:16px}.post p{margin:4px 0 8px;color:var(--mute);font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.st{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--sage);white-space:nowrap}
+.st.posted{background:var(--ok);color:#fff}.st.failed,.st.missed{background:var(--bad);color:#fff}.st.retrying,.st.not_connected{background:var(--warn);color:#fff}
+.post .acts{display:flex;flex-direction:column;gap:6px}
+@media(max-width:600px){.post{grid-template-columns:52px minmax(0,1fr)}.post .thumb{width:52px;height:68px}.post .acts{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}}
+.empty{text-align:center;padding:40px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--mute)}
+</style>
+  <section class="view" id="v-queue">
+    <h2 style="font-size:30px;margin-bottom:14px">All posts</h2>
+    <div class="filters" id="filters">
+      <button class="btn s" type="button" data-f="up" aria-pressed="true">Coming up</button>
+      <button class="btn s" type="button" data-f="done" aria-pressed="false">Posted</button>
+      <button class="btn s" type="button" data-f="bad" aria-pressed="false">Needs attention</button>
+      <button class="btn s" type="button" data-f="all" aria-pressed="false">Everything</button>
+    </div>
+    <input id="search" type="search" placeholder="Search code name or caption" style="margin-bottom:12px">
+    <div class="list" id="list"></div>
+  </section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h3{font-size:19px;margin-bottom:6px}
+.card ol{padding-inline-start:20px;margin:8px 0}.card li{margin:4px 0}
+.acc{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.picks label{display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0}.picks input{width:auto}
+a{color:var(--accent)}code{overflow-wrap:anywhere;background:var(--sage);padding:1px 5px;border-radius:5px;font-size:13px}
+</style>
+  <section class="view" id="v-accounts">
+    <h2 style="font-size:30px;margin-bottom:14px">Accounts</h2>
+    <div class="cards">
+      <div class="card"><h3>Connected</h3><div id="accList"></div></div>
+      <div class="card">
+        <h3>Facebook Pages + Instagram</h3>
+        <ol class="small">
+          <li>Open <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> → Create app → type <b>Business</b>.</li>
+          <li>App settings → Basic: copy the <b>App ID</b> and <b>App secret</b> below.</li>
+          <li>Open <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a>, pick your app, click <b>Generate access token</b> and tick:<br><code>pages_show_list pages_read_engagement pages_manage_posts pages_manage_engagement instagram_basic instagram_content_publish instagram_manage_comments business_management</code></li>
+          <li>Approve every Page you want, copy the token, paste it below.</li>
+        </ol>
+        <label for="fbApp">App ID</label><input id="fbApp" inputmode="numeric" autocomplete="off">
+        <label for="fbSecret">App secret</label><input id="fbSecret" type="password" autocomplete="off">
+        <label for="fbTok">Access token from Graph API Explorer</label><input id="fbTok" type="password" autocomplete="off">
+        <button class="btn p" id="fbFind" type="button" style="margin-top:14px">Find my Pages</button>
+        <div class="picks" id="fbPicks"></div>
+        <p class="muted small">Your secret and tokens are sent only to Facebook and, encrypted, to your GitHub robot. The page tokens never expire.</p>
+      </div>
+      <div class="card">
+        <h3>YouTube Shorts</h3>
+        <p class="small muted">Google keeps uploads from a new app private until its free audit is approved. Until then schedule YouTube through Metricool.</p>
+        <ol class="small">
+          <li>In <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> create a project, enable <b>YouTube Data API v3</b>, and create an OAuth client of type <b>Web application</b> with redirect <code>https://developers.google.com/oauthplayground</code>.</li>
+          <li>In <a href="https://developers.google.com/oauthplayground" target="_blank" rel="noopener">OAuth Playground</a> → settings gear → use your own credentials, authorize scope <code>https://www.googleapis.com/auth/youtube.force-ssl</code>, then exchange for a refresh token.</li>
+        </ol>
+        <label for="ytId">Client ID</label><input id="ytId" autocomplete="off">
+        <label for="ytSecret">Client secret</label><input id="ytSecret" type="password" autocomplete="off">
+        <label for="ytRefresh">Refresh token</label><input id="ytRefresh" type="password" autocomplete="off">
+        <button class="btn p" id="ytSave" type="button" style="margin-top:14px">Connect YouTube</button>
+      </div>
+      <div class="card">
+        <h3>TikTok</h3>
+        <p class="small">TikTok posts go through <b>Buffer</b> (free). Tick TikTok on a post and Claude puts it into your Buffer queue for you.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-settings">
+    <h2 style="font-size:30px;margin-bottom:14px">Settings</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>GitHub (your robot)</h3>
+        <p class="small muted">A fine-grained token for the <b>sage-post-hub</b> repository only, with Contents, Actions and Secrets set to Read and write. It stays in this browser.</p>
+        <label for="ghTok">GitHub token</label><input id="ghTok" type="password" autocomplete="off">
+        <label for="ghRepo">Repository</label><input id="ghRepo" placeholder="your-name/sage-post-hub" autocomplete="off">
+      </div>
+      <div class="card">
+        <h3>Cloudinary (media storage)</h3>
+        <p class="small muted">Free account. Settings → Upload → Add upload preset → Signing mode <b>Unsigned</b>, name it <code>sage_hub</code>.</p>
+        <label for="cdCloud">Cloud name</label><input id="cdCloud" autocomplete="off">
+        <label for="cdPreset">Upload preset</label><input id="cdPreset" value="sage_hub" autocomplete="off">
+      </div>
+      <div class="card">
+        <h3>Posting times</h3>
+        <label for="tz">Audience time zone</label>
+        <select id="tz"></select>
+        <label>Three daily slots (audience time)</label>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <input id="s1" type="time" value="08:00"><input id="s2" type="time" value="12:30"><input id="s3" type="time" value="19:00">
+        </div>
+      </div>
+    </div>
+    <button class="btn p" id="saveSet" type="button" style="margin-top:16px">Save settings</button>
+  </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(720px,96vw);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,15,.55)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.db{padding:4px 20px 20px;max-height:72vh;overflow:auto}
+.df{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer}
+.drop.over{border-color:var(--accent)}
+.media{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.media div{position:relative}.media img{width:70px;height:92px;object-fit:cover;border-radius:8px;background:var(--sage)}
+.media button{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer}
+.bar{height:6px;border-radius:3px;background:var(--sage);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.plats label{display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0}.plats input{width:auto}
+.count{float:inline-end;font-weight:400;color:var(--mute)}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<dialog id="ed">
+  <form method="dialog" id="edForm">
+    <div class="dh"><h2 id="edTitle" style="font-size:22px">New post</h2><button class="btn s" value="cancel" type="submit" aria-label="Close">✕</button></div>
+    <div class="db">
+      <div class="two">
+        <div><label for="fId">Code name</label><input id="fId" placeholder="WS-B4-01" required></div>
+        <div><label for="fYt">YouTube title (optional)</label><input id="fYt" maxlength="90"></div>
+      </div>
+      <label>Video or images</label>
+      <div class="drop" id="drop" tabindex="0" role="button">Tap to choose files, or drop them here<br><span class="small muted">1 video = reel · 1 image = photo · up to 10 images = carousel</span></div>
+      <input id="file" type="file" accept="video/mp4,video/quicktime,image/*" multiple hidden>
+      <div class="bar" id="bar" hidden><i></i></div>
+      <div class="media" id="media"></div>
+      <label for="fUrl">…or paste a media link</label>
+      <div style="display:flex;gap:6px"><input id="fUrl" placeholder="https://res.cloudinary.com/…"><button class="btn s" id="addUrl" type="button">Add</button></div>
+      <label for="fCap">Caption <span class="count" id="capCount">0 / 2200</span></label><textarea id="fCap"></textarea>
+      <label for="fTags">Hashtags</label><input id="fTags" placeholder="#smallbusiness #aitools">
+      <label for="fCom">First comment</label><textarea id="fCom" style="min-height:64px"></textarea>
+      <div class="two">
+        <div><label for="fDate">Day</label><input id="fDate" type="date"></div>
+        <div><label for="fTime">Time (<span id="tzName"></span>)</label><input id="fTime" type="time"></div>
+      </div>
+      <div class="slots" id="slotBtns"></div>
+      <p class="small muted" id="whenLocal"></p>
+      <label>Post to</label><div class="plats" id="plats"></div>
+    </div>
+    <div class="df">
+      <button class="btn" id="edDel" type="button" hidden>Delete</button>
+      <button class="btn" id="edNow" type="button">Post now</button>
+      <button class="btn p" id="edSave" type="button">Schedule</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/libsodium@0.7.15/dist/modules/libsodium.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.7.15/dist/modules/libsodium-wrappers.js" defer></script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'sagehub.cfg';
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+cfg = Object.assign({preset:'sage_hub', tz:'America/New_York', slots:['08:00','12:30','19:00']}, cfg);
+const saveCfg = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+let posts = [], status = {}, accounts = [], weekOffset = 0, filter = 'up', editing = null, media = [];
+const DEFAULT_ACC = [{key:'tiktok', platform:'tiktok', name:'TikTok (via Buffer)'}];
+
+function note(text, bad) { const n = $('#note'); n.innerHTML = text ? `<div class="msg${bad ? ' bad' : ''}">${esc(text)}</div>` : ''; }
+
+/* ---------- time zones ---------- */
+function tzOffset(ms, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit'}).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - ms;
+}
+function toUTC(date, time, tz) {
+  const [y, m, d] = date.split('-').map(Number), [h, mi] = time.split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, h, mi);
+  let t = guess - tzOffset(guess, tz); t = guess - tzOffset(t, tz);
+  return new Date(t).toISOString().replace('.000Z', 'Z');
+}
+function partsIn(iso, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: tz, hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'}).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  return {date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}`};
+}
+const fmtT = (iso, tz) => new Intl.DateTimeFormat('en-US', {timeZone: tz, hour:'numeric', minute:'2-digit'}).format(new Date(iso));
+const fmtDT = (iso, tz) => new Intl.DateTimeFormat('en-US', {timeZone: tz, weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}).format(new Date(iso));
+const todayIn = tz => partsIn(new Date().toISOString(), tz).date;
+const addDays = (date, n) => { const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/* ---------- GitHub ---------- */
+async function gh(path, opt = {}) {
+  if (!cfg.ghTok || !cfg.repo) throw new Error('Add your GitHub token and repository in Settings first.');
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`, Object.assign({}, opt, {headers: Object.assign({Authorization: `Bearer ${cfg.ghTok}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}, opt.headers || {})}));
+  if (r.status === 204) return null;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(`GitHub: ${d.message || r.status}`); e.status = r.status; throw e; }
+  return d;
+}
+const b64e = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < b.length; i += 0x8000) x += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(x); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
+async function readJSON(file, fallback) {
+  try { const d = await gh(`contents/${file}?ref=main&t=${Date.now()}`); return {data: JSON.parse(b64d(d.content)), sha: d.sha}; }
+  catch (e) { if (e.status === 404) return {data: fallback, sha: null}; throw e; }
+}
+async function writeJSON(file, mutate, message) {
+  for (let i = 0; i < 3; i++) {
+    const cur = await readJSON(file, file === 'queue.json' ? {posts: []} : []);
+    const next = mutate(cur.data);
+    try {
+      await gh(`contents/${file}`, {method: 'PUT', body: JSON.stringify(Object.assign({message, branch: 'main', content: b64e(JSON.stringify(next, null, 2) + '\n')}, cur.sha ? {sha: cur.sha} : {}))});
+      return next;
+    } catch (e) { if (e.status !== 409 && e.status !== 422 || i === 2) throw e; }
+  }
+}
+async function setSecret(name, value) {
+  await window.sodium.ready;
+  const s = window.sodium, k = await gh('actions/secrets/public-key');
+  const sealed = s.crypto_box_seal(s.from_string(value), s.from_base64(k.key, s.base64_variants.ORIGINAL));
+  await gh(`actions/secrets/${name}`, {method: 'PUT', body: JSON.stringify({encrypted_value: s.to_base64(sealed, s.base64_variants.ORIGINAL), key_id: k.key_id})});
+}
+
+async function refresh() {
+  if (!cfg.ghTok || !cfg.repo) { note('Welcome! Start in Settings: add your GitHub token and Cloudinary details.'); show('settings'); render(); return; }
+  try {
+    const [q, s, a] = await Promise.all([readJSON('queue.json', {posts: []}), readJSON('status.json', {}), readJSON('accounts.json', [])]);
+    posts = q.data.posts || []; status = s.data || {}; accounts = a.data.length ? a.data : DEFAULT_ACC;
+    note(''); render(); robot();
+  } catch (e) { note(e.message, true); }
+}
+async function robot() {
+  try {
+    const d = await gh('actions/runs?per_page=1');
+    const r = d.workflow_runs && d.workflow_runs[0], el = $('#robot');
+    if (!r) { el.innerHTML = '<span class="dot"></span><span>Robot: waiting for first run</span>'; return; }
+    const good = r.conclusion === 'success', busy = r.status !== 'completed';
+    const col = busy ? '#ffd166' : good ? '#5ee39a' : '#ff7b7b';
+    const ago = Math.round((Date.now() - new Date(r.updated_at)) / 60000);
+    el.innerHTML = `<span class="dot" style="background:${col}"></span><span>Robot ${busy ? 'running now' : good ? 'OK' : 'had a problem'} · ${ago < 1 ? 'just now' : ago + ' min ago'}</span>`;
+  } catch (e) {}
+}
+
+/* ---------- rendering ---------- */
+const accName = k => (accounts.find(a => a.key === k) || {name: k}).name;
+const short = k => k === 'tiktok' ? 'TT' : k === 'yt' ? 'YT' : (k.startsWith('fb:') ? 'FB ' : 'IG ') + (accName(k).replace(/^@/, '').split(/\s+/)[0] || '').slice(0, 10);
+function thumb(p) {
+  const u = (p.media || [])[0];
+  if (!u || !u.includes('res.cloudinary.com')) return '';
+  if (u.includes('/video/upload/')) return u.replace('/video/upload/', '/video/upload/so_1,w_160,h_210,c_fill/').replace(/\.\w+$/, '.jpg');
+  return u.replace('/image/upload/', '/image/upload/w_160,h_210,c_fill,f_jpg/');
+}
+function stateOf(p, k) { if (k === 'tiktok') return (status[p.id] || {}).tiktok?.state || 'buffer'; return ((status[p.id] || {})[k] || {}).state || 'scheduled'; }
+const LABEL = {scheduled:'scheduled', waiting:'scheduled', posted:'posted', retrying:'retrying', failed:'failed', missed:'missed', not_connected:'not connected', buffer:'via Buffer'};
+
+function render() {
+  renderWeek(); renderList(); renderAccounts();
+}
+function renderWeek() {
+  const tz = cfg.tz, start = addDays(todayIn(tz), weekOffset * 7), today = todayIn(tz);
+  const targets = accounts.map(a => a.key);
+  $('#weekTitle').textContent = weekOffset === 0 ? 'This week' : `Week of ${new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', timeZone:'UTC'}).format(new Date(start + 'T12:00:00Z'))}`;
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(start, i);
+    const dayPosts = posts.filter(p => partsIn(p.when, tz).date === date).sort((a, b) => a.when.localeCompare(b.when));
+    const label = new Intl.DateTimeFormat('en-US', {weekday:'short', day:'numeric', timeZone:'UTC'}).format(new Date(date + 'T12:00:00Z'));
+    const meter = targets.map(k => { const n = dayPosts.filter(p => (p.platforms || []).includes(k)).length; return `<span class="${n >= 3 ? 'full' : n < 3 ? 'low' : ''}" title="${esc(accName(k))}">${esc(short(k))} ${n}/3</span>`; }).join('');
+    html += `<div class="day${date === today ? ' today' : ''}"><h3>${esc(label)}<span class="small muted">${dayPosts.length} posts</span></h3><div class="meter">${meter}</div>
+      ${dayPosts.map(p => `<button type="button" class="chip" data-id="${esc(p.id)}">${thumb(p) ? `<img src="${esc(thumb(p))}" alt="" loading="lazy">` : '<span class="thumb"></span>'}<span style="min-width:0"><b>${esc(fmtT(p.when, tz))} · ${esc(p.id)}</b><small>${esc((p.caption || '').slice(0, 60))}</small></span></button>`).join('')}
+      <button type="button" class="add" data-date="${date}">+ Add</button></div>`;
+  }
+  $('#week').innerHTML = html;
+}
+function renderList() {
+  const q = $('#search').value.trim().toLowerCase(), now = new Date().toISOString();
+  let list = posts.slice().sort((a, b) => a.when.localeCompare(b.when));
+  const states = p => (p.platforms || []).map(k => stateOf(p, k));
+  if (filter === 'up') list = list.filter(p => p.when >= now || states(p).some(s => s === 'scheduled' || s === 'retrying'));
+  if (filter === 'done') list = list.filter(p => states(p).some(s => s === 'posted')).reverse();
+  if (filter === 'bad') list = list.filter(p => states(p).some(s => ['failed','missed','not_connected','retrying'].includes(s)));
+  if (q) list = list.filter(p => (p.id + ' ' + (p.caption || '')).toLowerCase().includes(q));
+  $('#list').innerHTML = list.length ? list.map(p => {
+    const sts = (p.platforms || []).map(k => { const s = stateOf(p, k), info = (status[p.id] || {})[k] || {}; const tip = info.error || info.comment_error || ''; return `<span class="st ${s}" title="${esc(tip)}">${esc(short(k))}: ${esc(LABEL[s] || s)}</span>`; }).join('');
+    const errs = (p.platforms || []).map(k => ((status[p.id] || {})[k] || {}).error).filter(Boolean);
+    return `<article class="post">${thumb(p) ? `<img class="thumb" src="${esc(thumb(p))}" alt="" loading="lazy">` : '<span class="thumb"></span>'}
+      <div><h3>${esc(p.id)} <span class="small muted">· ${esc(fmtDT(p.when, cfg.tz))}</span></h3><p>${esc(p.caption || '')}</p><div class="tags">${sts}</div>${errs.length ? `<p class="small" style="color:var(--bad)">${esc(errs[0])}</p>` : ''}</div>
+      <div class="acts"><button class="btn s" type="button" data-edit="${esc(p.id)}">Edit</button><button class="btn s" type="button" data-dup="${esc(p.id)}">Duplicate</button></div></article>`;
+  }).join('') : `<div class="empty">Nothing here yet. Tap <b>+ New post</b> to schedule one.</div>`;
+}
+function renderAccounts() {
+  $('#accList').innerHTML = accounts.map(a => `<div class="acc"><span><b>${esc(a.name)}</b><br><span class="small muted">${esc(a.platform)}</span></span><span class="st posted">ready</span></div>`).join('') + (accounts.length <= 1 ? '<p class="small muted">Connect Facebook and Instagram on the right.</p>' : '');
+}
+
+/* ---------- editor ---------- */
+function openEditor(p, date) {
+  editing = p ? p.id : null; media = p ? (p.media || []).slice() : [];
+  $('#edTitle').textContent = p ? `Edit ${p.id}` : 'New post';
+  $('#edDel').hidden = !p;
+  const tz = cfg.tz; $('#tzName').textContent = tz.split('/').pop().replace(/_/g, ' ');
+  const nextCode = () => { const n = posts.length + 1; return `WS-${String(n).padStart(2, '0')}`; };
+  $('#fId').value = p ? p.id : nextCode();
+  $('#fYt').value = p?.title || ''; $('#fCap').value = p?.caption || ''; $('#fTags').value = p?.hashtags || ''; $('#fCom').value = p?.first_comment || '';
+  const w = p ? partsIn(p.when, tz) : {date: date || todayIn(tz), time: freeSlot(date || todayIn(tz))};
+  $('#fDate').value = w.date; $('#fTime').value = w.time;
+  $('#slotBtns').innerHTML = cfg.slots.map((s, i) => `<button type="button" class="btn s" data-slot="${s}">${['Morning','Midday','Evening'][i]} ${s}</button>`).join('');
+  const chosen = p ? p.platforms || [] : accounts.map(a => a.key);
+  $('#plats').innerHTML = accounts.map(a => `<label><input type="checkbox" value="${esc(a.key)}" ${chosen.includes(a.key) ? 'checked' : ''}> ${esc(a.name)}</label>`).join('');
+  drawMedia(); counts(); whenLine(); $('#ed').showModal();
+}
+function freeSlot(date) { const used = posts.filter(p => partsIn(p.when, cfg.tz).date === date).map(p => partsIn(p.when, cfg.tz).time); return cfg.slots.find(s => !used.includes(s)) || cfg.slots[0]; }
+function drawMedia() {
+  $('#media').innerHTML = media.map((u, i) => { const t = thumb({media: [u]}); return `<div>${t ? `<img src="${esc(t)}" alt="">` : `<img alt="">`}<button type="button" data-rm="${i}" aria-label="Remove">✕</button></div>`; }).join('');
+}
+function counts() { const n = ($('#fCap').value + ($('#fTags').value ? '\n\n' + $('#fTags').value : '')).length; $('#capCount').textContent = `${n} / 2200`; $('#capCount').style.color = n > 2200 ? 'var(--bad)' : ''; }
+function whenLine() {
+  if (!$('#fDate').value || !$('#fTime').value) return;
+  const iso = toUTC($('#fDate').value, $('#fTime').value, cfg.tz);
+  $('#whenLocal').textContent = `That is ${fmtDT(iso, Intl.DateTimeFormat().resolvedOptions().timeZone)} your time.`;
+}
+function upload(file) {
+  return new Promise((res, rej) => {
+    if (!cfg.cloud) return rej(new Error('Add your Cloudinary cloud name in Settings first.'));
+    const fd = new FormData(); fd.append('file', file); fd.append('upload_preset', cfg.preset || 'sage_hub'); fd.append('folder', 'sage-post-hub');
+    const x = new XMLHttpRequest(); x.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloud)}/auto/upload`);
+    const bar = $('#bar'); bar.hidden = false;
+    x.upload.onprogress = e => { if (e.lengthComputable) bar.firstElementChild.style.width = (e.loaded / e.total * 100) + '%'; };
+    x.onload = () => { bar.hidden = true; let d = {}; try { d = JSON.parse(x.responseText); } catch (e) {} x.status < 300 && d.secure_url ? res(d.secure_url) : rej(new Error('Upload failed: ' + (d.error?.message || x.status))); };
+    x.onerror = () => { bar.hidden = true; rej(new Error('Upload failed. Check your connection or VPN.')); };
+    x.send(fd);
+  });
+}
+async function addFiles(files) {
+  for (const f of files) { try { media.push(await upload(f)); drawMedia(); } catch (e) { note(e.message, true); $('#ed').close(); return; } }
+}
+function collect(now) {
+  const id = $('#fId').value.trim().replace(/\s+/g, '-');
+  const platforms = $$('#plats input:checked').map(i => i.value);
+  if (!id) throw new Error('Give the post a code name.');
+  if (!platforms.length) throw new Error('Tick at least one account.');
+  if (!media.length && platforms.some(k => !k.startsWith('fb:'))) throw new Error('Add a video or image.');
+  if (posts.some(p => p.id === id && p.id !== editing)) throw new Error(`${id} already exists. Use another code name.`);
+  const when = now ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : toUTC($('#fDate').value, $('#fTime').value, cfg.tz);
+  return {id, when, media, caption: $('#fCap').value.trim(), hashtags: $('#fTags').value.trim(), first_comment: $('#fCom').value.trim(), title: $('#fYt').value.trim(), platforms};
+}
+async function savePost(now) {
+  let p; try { p = collect(now); } catch (e) { $('#whenLocal').textContent = e.message; $('#whenLocal').style.color = 'var(--bad)'; return; }
+  $('#whenLocal').style.color = '';
+  const old = editing; $('#edSave').disabled = $('#edNow').disabled = true;
+  try {
+    const q = await writeJSON('queue.json', d => { d.posts = (d.posts || []).filter(x => x.id !== old && x.id !== p.id); d.posts.push(p); return d; }, `Hub: ${old ? 'update' : 'add'} ${p.id}`);
+    posts = q.posts; $('#ed').close(); render();
+    note(now ? `${p.id} is going out now. The robot starts within a minute or two.` : `${p.id} scheduled for ${fmtDT(p.when, cfg.tz)}.`);
+  } catch (e) { $('#whenLocal').textContent = e.message; }
+  $('#edSave').disabled = $('#edNow').disabled = false;
+}
+
+/* ---------- connect accounts ---------- */
+const GV = 'v26.0';
+async function fbGet(path, params) {
+  const r = await fetch(`https://graph.facebook.com/${GV}/${path}?${new URLSearchParams(params)}`);
+  const d = await r.json(); if (d.error) throw new Error('Facebook: ' + d.error.message); return d;
+}
+let fbPages = [];
+async function fbFind() {
+  const app = $('#fbApp').value.trim(), sec = $('#fbSecret').value.trim(), tok = $('#fbTok').value.trim();
+  if (!app || !sec || !tok) return note('Fill in App ID, App secret and the token first.', true);
+  try {
+    const ll = await fbGet('oauth/access_token', {grant_type: 'fb_exchange_token', client_id: app, client_secret: sec, fb_exchange_token: tok});
+    const d = await fbGet('me/accounts', {fields: 'id,name,access_token,instagram_business_account{id,username}', limit: 100, access_token: ll.access_token});
+    fbPages = d.data || [];
+    if (!fbPages.length) return note('No Pages found. In Graph API Explorer, make sure you approved your Pages.', true);
+    $('#fbPicks').innerHTML = '<label style="font-weight:600">Pick what the robot may post to:</label>' + fbPages.map((p, i) => `<label><input type="checkbox" value="fb:${i}" checked> Facebook: ${esc(p.name)}</label>` + (p.instagram_business_account ? `<label><input type="checkbox" value="ig:${i}" checked> Instagram: @${esc(p.instagram_business_account.username)}</label>` : '')).join('') + '<button class="btn p" id="fbSave" type="button" style="margin-top:10px">Connect selected</button>';
+    note('Found your Pages. Pick them below and tap Connect selected.');
+  } catch (e) { note(e.message, true); }
+}
+async function fbSave() {
+  const picks = $$('#fbPicks input:checked').map(i => i.value.split(':'));
+  const secret = {}, list = [];
+  for (const [kind, i] of picks) {
+    const p = fbPages[+i];
+    if (kind === 'fb') { secret['fb:' + p.id] = {token: p.access_token}; list.push({key: 'fb:' + p.id, platform: 'facebook', name: p.name}); }
+    else { const ig = p.instagram_business_account; secret['ig:' + ig.id] = {token: p.access_token}; list.push({key: 'ig:' + ig.id, platform: 'instagram', name: '@' + ig.username}); }
+  }
+  try {
+    await setSecret('ACCOUNTS', JSON.stringify(secret));
+    accounts = await writeJSON('accounts.json', cur => [...list, ...(cur || []).filter(a => a.platform === 'youtube'), ...DEFAULT_ACC], 'Hub: connect Facebook and Instagram');
+    $('#fbSecret').value = $('#fbTok').value = ''; $('#fbPicks').innerHTML = '';
+    render(); note(`Connected ${list.length} account${list.length === 1 ? '' : 's'}. The robot can post to them now.`);
+  } catch (e) { note(e.message, true); }
+}
+async function ytSave() {
+  const id = $('#ytId').value.trim(), sec = $('#ytSecret').value.trim(), rt = $('#ytRefresh').value.trim();
+  if (!id || !sec || !rt) return note('Fill in all three YouTube fields.', true);
+  try {
+    await setSecret('YT_CLIENT_ID', id); await setSecret('YT_CLIENT_SECRET', sec); await setSecret('YT_REFRESH_TOKEN', rt);
+    accounts = await writeJSON('accounts.json', cur => { const c = (cur && cur.length ? cur : DEFAULT_ACC).filter(a => a.key !== 'yt'); c.splice(c.length - 1, 0, {key: 'yt', platform: 'youtube', name: 'YouTube Shorts'}); return c; }, 'Hub: connect YouTube');
+    $('#ytSecret').value = $('#ytRefresh').value = ''; render(); note('YouTube connected.');
+  } catch (e) { note(e.message, true); }
+}
+
+/* ---------- wiring ---------- */
+function show(v) { $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v)); $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); }
+$$('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.v)));
+$('#newPost').addEventListener('click', () => openEditor(null));
+$('#week').addEventListener('click', e => { const c = e.target.closest('.chip'), a = e.target.closest('.add'); if (c) openEditor(posts.find(p => p.id === c.dataset.id)); if (a) openEditor(null, a.dataset.date); });
+$('#list').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), du = e.target.closest('[data-dup]');
+  if (ed) openEditor(posts.find(p => p.id === ed.dataset.edit));
+  if (du) { const src = posts.find(p => p.id === du.dataset.dup); openEditor(null); media = src.media.slice(); drawMedia(); $('#fId').value = src.id + '-B'; $('#fCap').value = src.caption || ''; $('#fTags').value = src.hashtags || ''; $('#fCom').value = src.first_comment || ''; counts(); }
+});
+$('#filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; $$('#filters .btn').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); });
+$('#search').addEventListener('input', renderList);
+$('#prevW').addEventListener('click', () => { weekOffset--; renderWeek(); });
+$('#nextW').addEventListener('click', () => { weekOffset++; renderWeek(); });
+$('#thisW').addEventListener('click', () => { weekOffset = 0; renderWeek(); });
+$('#drop').addEventListener('click', () => $('#file').click());
+$('#drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } });
+$('#drop').addEventListener('dragover', e => { e.preventDefault(); $('#drop').classList.add('over'); });
+$('#drop').addEventListener('dragleave', () => $('#drop').classList.remove('over'));
+$('#drop').addEventListener('drop', e => { e.preventDefault(); $('#drop').classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+$('#file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+$('#addUrl').addEventListener('click', () => { const u = $('#fUrl').value.trim(); if (/^https:\/\//.test(u)) { media.push(u); $('#fUrl').value = ''; drawMedia(); } });
+$('#media').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { media.splice(+b.dataset.rm, 1); drawMedia(); } });
+$('#slotBtns').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b) { $('#fTime').value = b.dataset.slot; whenLine(); } });
+['#fCap', '#fTags'].forEach(s => $(s).addEventListener('input', counts));
+['#fDate', '#fTime'].forEach(s => $(s).addEventListener('change', whenLine));
+$('#edSave').addEventListener('click', () => savePost(false));
+$('#edNow').addEventListener('click', () => savePost(true));
+const delBtn = $('#edDel'); let armed = false;
+delBtn.addEventListener('click', async () => {
+  if (!armed) { armed = true; delBtn.textContent = 'Tap again to delete'; setTimeout(() => { armed = false; delBtn.textContent = 'Delete'; }, 3000); return; }
+  armed = false; delBtn.textContent = 'Delete';
+  try { const id = editing; const q = await writeJSON('queue.json', d => { d.posts = (d.posts || []).filter(x => x.id !== id); return d; }, `Hub: delete ${id}`); posts = q.posts; $('#ed').close(); render(); note(`${id} deleted.`); } catch (e) { note(e.message, true); }
+});
+$('#runNow').addEventListener('click', async () => { try { await gh('actions/workflows/publish.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main'})}); note('Robot started. Refreshing in a minute.'); setTimeout(refresh, 60000); setTimeout(robot, 5000); } catch (e) { note(e.message, true); } });
+$('#fbFind').addEventListener('click', fbFind);
+$('#fbPicks').addEventListener('click', e => { if (e.target.id === 'fbSave') fbSave(); });
+$('#ytSave').addEventListener('click', ytSave);
+
+const zones = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : ['America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Asia/Shanghai']);
+$('#tz').innerHTML = zones.map(z => `<option${z === cfg.tz ? ' selected' : ''}>${esc(z)}</option>`).join('');
+$('#ghTok').value = cfg.ghTok || ''; $('#ghRepo').value = cfg.repo || ''; $('#cdCloud').value = cfg.cloud || ''; $('#cdPreset').value = cfg.preset || 'sage_hub';
+['#s1', '#s2', '#s3'].forEach((s, i) => $(s).value = cfg.slots[i]);
+$('#saveSet').addEventListener('click', () => {
+  cfg.ghTok = $('#ghTok').value.trim(); cfg.repo = $('#ghRepo').value.trim().replace(/^https:\/\/github.com\//, '').replace(/\/$/, '');
+  cfg.cloud = $('#cdCloud').value.trim(); cfg.preset = $('#cdPreset').value.trim() || 'sage_hub'; cfg.tz = $('#tz').value;
+  cfg.slots = ['#s1', '#s2', '#s3'].map(s => $(s).value || '12:00');
+  saveCfg(); note('Settings saved.'); show('week'); refresh();
+});
+if (!cfg.repo && location.hostname.endsWith('github.io')) cfg.repo = `${location.hostname.split('.')[0]}/sage-post-hub`;
+refresh(); setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 120000);
+}
+</script>
+</body>
+</html>

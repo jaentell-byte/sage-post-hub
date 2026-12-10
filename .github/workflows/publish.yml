@@ -1,0 +1,53 @@
+name: Sage Post Robot
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # every 15 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch:          # "Run robot now" button in the Hub
+  push:
+    branches: [main]
+    paths: [queue.json]       # runs right after the Hub saves a post
+
+concurrency:
+  group: sage-post-robot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet requests==2.32.3
+
+      - name: Post everything that is due
+        run: python publisher/publish.py
+        env:
+          ACCOUNTS: ${{ secrets.ACCOUNTS }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+
+      - name: Save results for the Hub
+        run: |
+          if git diff --quiet -- status.json; then echo "No changes"; exit 0; fi
+          git config user.name "Sage Post Robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status.json
+          git commit -m "Robot: post results"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
