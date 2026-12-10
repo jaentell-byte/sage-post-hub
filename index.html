@@ -37,6 +37,7 @@ label{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1)}
 .dot{width:9px;height:9px;border-radius:50%;background:#9bb;flex:none}
 .tabs{display:flex;gap:4px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
+.top .btn:not(.p){background:transparent;border-color:rgba(255,255,255,.4);color:#eef6ef}
 .tab{background:none;border:0;color:#cfe0d3;padding:12px 16px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600;min-height:44px}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
 </style>
@@ -173,7 +174,7 @@ a{color:var(--accent)}code{overflow-wrap:anywhere;background:var(--sage);padding
       <div class="card">
         <h3>Cloudinary (media storage)</h3>
         <p class="small muted">Free account. Settings → Upload → Add upload preset → Signing mode <b>Unsigned</b>, name it <code>sage_hub</code>.</p>
-        <label for="cdCloud">Cloud name</label><input id="cdCloud" autocomplete="off">
+        <label for="cdCloud">Cloud name</label><input id="cdCloud" value="weqh51tl" autocomplete="off">
         <label for="cdPreset">Upload preset</label><input id="cdPreset" value="sage_hub" autocomplete="off">
       </div>
       <div class="card">
@@ -528,7 +529,8 @@ $('#ytSave').addEventListener('click', ytSave);
 
 const zones = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : ['America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Asia/Shanghai']);
 $('#tz').innerHTML = zones.map(z => `<option${z === cfg.tz ? ' selected' : ''}>${esc(z)}</option>`).join('');
-$('#ghTok').value = cfg.ghTok || ''; $('#ghRepo').value = cfg.repo || ''; $('#cdCloud').value = cfg.cloud || ''; $('#cdPreset').value = cfg.preset || 'sage_hub';
+if (!cfg.repo && location.hostname.endsWith('github.io')) cfg.repo = `${location.hostname.split('.')[0]}/sage-post-hub`;
+$('#ghTok').value = cfg.ghTok || ''; $('#ghRepo').value = cfg.repo || ''; $('#cdCloud').value = cfg.cloud || 'weqh51tl'; $('#cdPreset').value = cfg.preset || 'sage_hub';
 ['#s1', '#s2', '#s3'].forEach((s, i) => $(s).value = cfg.slots[i]);
 $('#saveSet').addEventListener('click', () => {
   cfg.ghTok = $('#ghTok').value.trim(); cfg.repo = $('#ghRepo').value.trim().replace(/^https:\/\/github.com\//, '').replace(/\/$/, '');
@@ -536,7 +538,6 @@ $('#saveSet').addEventListener('click', () => {
   cfg.slots = ['#s1', '#s2', '#s3'].map(s => $(s).value || '12:00');
   saveCfg(); note('Settings saved.'); show('week'); refresh();
 });
-if (!cfg.repo && location.hostname.endsWith('github.io')) cfg.repo = `${location.hostname.split('.')[0]}/sage-post-hub`;
 refresh(); setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 120000);
 }
 </script>
