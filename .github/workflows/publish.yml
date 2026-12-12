@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet requests==2.32.3
+      - run: pip install --quiet requests==2.32.3 cryptography==44.0.0
 
       - name: Post everything that is due
         run: python publisher/publish.py
@@ -38,13 +38,18 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          PIN_APP_ID: ${{ secrets.PIN_APP_ID }}
+          PIN_APP_SECRET: ${{ secrets.PIN_APP_SECRET }}
+          PIN_KEY: ${{ secrets.PIN_KEY }}
+          PIN_ENV: ${{ secrets.PIN_ENV }}
 
       - name: Save results for the Hub
         run: |
-          if git diff --quiet -- status.json; then echo "No changes"; exit 0; fi
+          if [ -z "$(git status --porcelain -- status.json pinterest.enc)" ]; then echo "No changes"; exit 0; fi
           git config user.name "Sage Post Robot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add status.json
+          if [ -f pinterest.enc ]; then git add pinterest.enc; fi
           git commit -m "Robot: post results"
           for i in 1 2 3 4 5; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0

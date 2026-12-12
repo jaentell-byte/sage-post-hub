@@ -17,6 +17,9 @@ import time
 
 import requests
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pinterest as pin  # noqa: E402
+
 GRAPH_VERSION = os.environ.get("GRAPH_VERSION", "v26.0")
 G = f"https://graph.facebook.com/{GRAPH_VERSION}"
 RUPLOAD = f"https://rupload.facebook.com/video-upload/{GRAPH_VERSION}"
@@ -24,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 QUEUE = os.path.join(ROOT, "queue.json")
 STATUS = os.path.join(ROOT, "status.json")
 
-# Post targets are account keys: "fb:<page id>", "ig:<instagram id>", "yt".
+# Post targets are account keys: "fb:<page id>", "ig:<instagram id>", "yt", "pin:<board id>".
 # Anything else (e.g. "tiktok") is handled outside the robot (Buffer).
 MAX_TRIES = 3           # attempts per platform before giving up
 MAX_COMMENT_TRIES = 6   # first comment retries (video may still be processing)
@@ -76,7 +79,11 @@ def scrub(text):
             [a.get("token", "") for a in accounts().values()]:
         if v:
             text = text.replace(v, "***")
+    for k in ("PIN_APP_SECRET", "PIN_KEY"):
+        if env(k):
+            text = text.replace(env(k), "***")
     text = re.sub(r"(access_token=)[^&\s\"']+", r"\1***", text)
+    text = re.sub(r"pin[ar]_[A-Za-z0-9_.-]+", "***", text)
     return text[:400]
 
 
@@ -274,9 +281,49 @@ def comment_youtube(video_id, text, _tok=None):
                            "topLevelComment": {"snippet": {"textOriginal": text}}}})
 
 
+# ---------------------------------------------------------------- Pinterest
+
+_PIN = {"tokens": None, "loaded": False, "changed": False}
+
+
+def pin_tokens():
+    if not _PIN["loaded"]:
+        _PIN["tokens"] = pin.load_tokens()
+        _PIN["loaded"] = True
+    return _PIN["tokens"]
+
+
+def pin_access():
+    tokens = pin_tokens()
+    if not tokens:
+        raise PostError("Pinterest is not connected. Connect it in the Hub's Accounts tab.")
+    try:
+        tok, changed = pin.access_token(tokens)
+    except pin.PinError as e:
+        raise PostError(str(e)) from e
+    _PIN["changed"] |= changed
+    return tok
+
+
+def post_pinterest(p, board_id, _tok=None):
+    try:
+        return pin.post_pin(p, board_id, pin_access())
+    except pin.PinError as e:
+        raise PostError(str(e)) from e
+
+
+def keep_pinterest_alive():
+    """Refresh before the 60-day refresh token runs out, even on quiet weeks."""
+    if pin_tokens():
+        try:
+            pin_access()
+        except PostError as e:
+            print("Pinterest token refresh failed:", scrub(e))
+
+
 # ---------------------------------------------------------------- main loop
 
-POSTERS = {"fb": post_facebook, "ig": post_instagram, "yt": post_youtube}
+POSTERS = {"fb": post_facebook, "ig": post_instagram, "yt": post_youtube, "pin": post_pinterest}
 COMMENTERS = {"fb": comment_facebook, "ig": comment_instagram, "yt": comment_youtube}
 _ACCOUNTS = None
 
@@ -298,6 +345,10 @@ def connected():
     live = set(accounts())
     if env("YT_CLIENT_ID") and env("YT_CLIENT_SECRET") and env("YT_REFRESH_TOKEN"):
         live.add("yt")
+    if pin_tokens():
+        for a in load(os.path.join(ROOT, "accounts.json"), []):
+            if str(a.get("key", "")).startswith("pin:"):
+                live.add(a["key"])
     return live
 
 
@@ -371,7 +422,9 @@ def run(queue, status, t, live=None):
                 if res.get("video_id"):
                     s["video_id"] = res["video_id"]
                 s.pop("error", None)
-                if first_comment:
+                if first_comment and kind == "pin":
+                    s["comment"] = "skipped"  # Pinterest's API has no comments
+                elif first_comment:
                     s["comment"] = "pending"
                     if kind != "fb" or not res.get("video_id"):
                         try_comment(plat, s, first_comment)
@@ -428,6 +481,7 @@ def main():
     live = connected()
     print("Connected:", ", ".join(sorted(live)) or "nothing yet")
     acted = run_actions(queue, status)
+    keep_pinterest_alive()
     if run(queue, status, now(), live) or acted:
         save(STATUS, status)
         print("status.json updated")

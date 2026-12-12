@@ -156,6 +156,21 @@ a{color:var(--accent)}code{overflow-wrap:anywhere;background:var(--sage);padding
         <button class="btn p" id="ytSave" type="button" style="margin-top:14px">Connect YouTube</button>
       </div>
       <div class="card">
+        <h3>Pinterest</h3>
+        <p class="small" id="pinState"></p>
+        <ol class="small">
+          <li>Use a Pinterest <b>business</b> account. Open <a href="https://developers.pinterest.com/apps/" target="_blank" rel="noopener">developers.pinterest.com/apps</a> → Connect app. For the privacy policy use <code>https://jaentell-byte.github.io/sage-post-hub/privacy.html</code>.</li>
+          <li>When the app is approved, open it → Configure → add this redirect URI: <code id="pinRedirect"></code></li>
+          <li>Copy the <b>App ID</b> and <b>App secret key</b> below, pick the mode, and tap Sign in with Pinterest.</li>
+        </ol>
+        <label for="pinApp">App ID</label><input id="pinApp" inputmode="numeric" autocomplete="off">
+        <label for="pinSecret">App secret key</label><input id="pinSecret" type="password" autocomplete="off">
+        <label for="pinEnv">Mode</label>
+        <select id="pinEnv"><option value="sandbox">Test (Trial access: pins only you can see, images only)</option><option value="production">Live (Standard access: public pins and videos)</option></select>
+        <button class="btn p" id="pinGo" type="button" style="margin-top:14px">Sign in with Pinterest</button>
+        <p class="muted small">Each of your boards shows up as its own account to post to. Your secret goes only, encrypted, to your GitHub robot. The robot keeps the sign-in fresh by itself.</p>
+      </div>
+      <div class="card">
         <h3>TikTok</h3>
         <p class="small">TikTok posts go through <b>Buffer</b> (free). Tick TikTok on a post and Claude puts it into your Buffer queue for you.</p>
       </div>
@@ -227,6 +242,10 @@ dialog::backdrop{background:rgba(10,20,15,.55)}
       <label for="fCap">Caption <span class="count" id="capCount">0 / 2200</span></label><textarea id="fCap"></textarea>
       <label for="fTags">Hashtags</label><input id="fTags" placeholder="#smallbusiness #aitools">
       <label for="fCom">First comment</label><textarea id="fCom" style="min-height:64px"></textarea>
+      <div class="two" id="pinFields">
+        <div><label for="fPinLink">Pinterest link (optional)</label><input id="fPinLink" type="url" placeholder="https://your-shop.com/product"></div>
+        <div><label for="fPinCover">Pinterest video cover image (optional)</label><input id="fPinCover" type="url" placeholder="https://…jpg"></div>
+      </div>
       <div class="two">
         <div><label for="fDate">Day</label><input id="fDate" type="date"></div>
         <div><label for="fTime">Time (<span id="tzName"></span>)</label><input id="fTime" type="time"></div>
@@ -253,6 +272,7 @@ const KEY = 'sagehub.cfg';
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
 cfg = Object.assign({preset:'sage_hub', tz:'America/New_York', slots:['08:00','12:30','19:00']}, cfg);
 const saveCfg = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+let pinMsg = '';
 let posts = [], status = {}, accounts = [], weekOffset = 0, filter = 'up', editing = null, media = [];
 const DEFAULT_ACC = [{key:'tiktok', platform:'tiktok', name:'TikTok (via Buffer)'}];
 
@@ -304,6 +324,8 @@ async function writeJSON(file, mutate, message) {
   }
 }
 async function setSecret(name, value) {
+  for (let i = 0; !window.sodium && i < 100; i++) await new Promise(r => setTimeout(r, 100));
+  if (!window.sodium) throw new Error('The encryption helper did not load. Check your connection or VPN and reload.');
   await window.sodium.ready;
   const s = window.sodium, k = await gh('actions/secrets/public-key');
   const sealed = s.crypto_box_seal(s.from_string(value), s.from_base64(k.key, s.base64_variants.ORIGINAL));
@@ -315,7 +337,7 @@ async function refresh() {
   try {
     const [q, s, a] = await Promise.all([readJSON('queue.json', {posts: []}), readJSON('status.json', {}), readJSON('accounts.json', [])]);
     posts = q.data.posts || []; status = s.data || {}; accounts = a.data.length ? a.data : DEFAULT_ACC;
-    note(''); render(); robot();
+    note(pinMsg); render(); robot();
   } catch (e) { note(e.message, true); }
 }
 async function robot() {
@@ -332,7 +354,7 @@ async function robot() {
 
 /* ---------- rendering ---------- */
 const accName = k => (accounts.find(a => a.key === k) || {name: k}).name;
-const short = k => k === 'tiktok' ? 'TT' : k === 'yt' ? 'YT' : (k.startsWith('fb:') ? 'FB ' : 'IG ') + (accName(k).replace(/^@/, '').split(/\s+/)[0] || '').slice(0, 10);
+const short = k => k === 'tiktok' ? 'TT' : k === 'yt' ? 'YT' : k.startsWith('pin:') ? 'PIN ' + (accName(k).replace(/^Pinterest:\s*/, '').split(/\s+/)[0] || '').slice(0, 10) : (k.startsWith('fb:') ? 'FB ' : 'IG ') + (accName(k).replace(/^@/, '').split(/\s+/)[0] || '').slice(0, 10);
 function thumb(p) {
   const u = (p.media || [])[0];
   if (!u || !u.includes('res.cloudinary.com')) return '';
@@ -378,6 +400,11 @@ function renderList() {
   }).join('') : `<div class="empty">Nothing here yet. Tap <b>+ New post</b> to schedule one.</div>`;
 }
 function renderAccounts() {
+  const ps = status._pinterest;
+  $('#pinRedirect').textContent = location.origin + location.pathname;
+  $('#pinState').innerHTML = !ps ? '<span class="muted">Not connected yet.</span>' : ps.state === 'connected'
+    ? `<span class="st posted">connected</span> ${esc(ps.user ? '@' + ps.user : '')} · ${esc(ps.boards)} board${ps.boards === 1 ? '' : 's'} · ${ps.env === 'production' ? 'Live' : 'Test mode (only you see these pins)'}`
+    : `<span class="st failed">not connected</span> ${esc(ps.error || '')}`;
   $('#accList').innerHTML = accounts.map(a => `<div class="acc"><span><b>${esc(a.name)}</b><br><span class="small muted">${esc(a.platform)}</span></span><span class="st posted">ready</span></div>`).join('') + (accounts.length <= 1 ? '<p class="small muted">Connect Facebook and Instagram on the right.</p>' : '');
 }
 
@@ -390,10 +417,11 @@ function openEditor(p, date) {
   const nextCode = () => { const n = posts.length + 1; return `WS-${String(n).padStart(2, '0')}`; };
   $('#fId').value = p ? p.id : nextCode();
   $('#fYt').value = p?.title || ''; $('#fCap').value = p?.caption || ''; $('#fTags').value = p?.hashtags || ''; $('#fCom').value = p?.first_comment || '';
+  $('#fPinLink').value = p?.pin_link || ''; $('#fPinCover').value = p?.pin_cover || '';
   const w = p ? partsIn(p.when, tz) : {date: date || todayIn(tz), time: freeSlot(date || todayIn(tz))};
   $('#fDate').value = w.date; $('#fTime').value = w.time;
   $('#slotBtns').innerHTML = cfg.slots.map((s, i) => `<button type="button" class="btn s" data-slot="${s}">${['Morning','Midday','Evening'][i]} ${s}</button>`).join('');
-  const chosen = p ? p.platforms || [] : accounts.map(a => a.key);
+  const chosen = p ? p.platforms || [] : accounts.filter(a => a.platform !== 'pinterest').map(a => a.key);
   $('#plats').innerHTML = accounts.map(a => `<label><input type="checkbox" value="${esc(a.key)}" ${chosen.includes(a.key) ? 'checked' : ''}> ${esc(a.name)}</label>`).join('');
   drawMedia(); counts(); whenLine(); $('#ed').showModal();
 }
@@ -429,8 +457,10 @@ function collect(now) {
   if (!platforms.length) throw new Error('Tick at least one account.');
   if (!media.length && platforms.some(k => !k.startsWith('fb:'))) throw new Error('Add a video or image.');
   if (posts.some(p => p.id === id && p.id !== editing)) throw new Error(`${id} already exists. Use another code name.`);
+  const pinLink = $('#fPinLink').value.trim(), pinCover = $('#fPinCover').value.trim();
+  if ((pinLink && !/^https:\/\//.test(pinLink)) || (pinCover && !/^https:\/\//.test(pinCover))) throw new Error('Pinterest link and cover must start with https://');
   const when = now ? new Date().toISOString().replace(/\.\d+Z$/, 'Z') : toUTC($('#fDate').value, $('#fTime').value, cfg.tz);
-  return {id, when, media, caption: $('#fCap').value.trim(), hashtags: $('#fTags').value.trim(), first_comment: $('#fCom').value.trim(), title: $('#fYt').value.trim(), platforms};
+  return {id, when, media, caption: $('#fCap').value.trim(), hashtags: $('#fTags').value.trim(), first_comment: $('#fCom').value.trim(), title: $('#fYt').value.trim(), platforms, ...(pinLink ? {pin_link: pinLink} : {}), ...(pinCover ? {pin_cover: pinCover} : {})};
 }
 async function savePost(now) {
   let p; try { p = collect(now); } catch (e) { $('#whenLocal').textContent = e.message; $('#whenLocal').style.color = 'var(--bad)'; return; }
@@ -473,7 +503,7 @@ async function fbSave() {
   }
   try {
     await setSecret('ACCOUNTS', JSON.stringify(secret));
-    accounts = await writeJSON('accounts.json', cur => [...list, ...(cur || []).filter(a => a.platform === 'youtube'), ...DEFAULT_ACC], 'Hub: connect Facebook and Instagram');
+    accounts = await writeJSON('accounts.json', cur => [...list, ...(cur || []).filter(a => a.platform === 'youtube' || a.platform === 'pinterest'), ...DEFAULT_ACC], 'Hub: connect Facebook and Instagram');
     $('#fbSecret').value = $('#fbTok').value = ''; $('#fbPicks').innerHTML = '';
     render(); note(`Connected ${list.length} account${list.length === 1 ? '' : 's'}. The robot can post to them now.`);
   } catch (e) { note(e.message, true); }
@@ -488,6 +518,42 @@ async function ytSave() {
   } catch (e) { note(e.message, true); }
 }
 
+/* ---------- Pinterest ---------- */
+const PIN_SCOPES = 'boards:read,boards:write,pins:read,pins:write,user_accounts:read';
+const hubUrl = () => location.origin + location.pathname;
+function randomB64(n) { const b = crypto.getRandomValues(new Uint8Array(n)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_'); }
+async function pinGo() {
+  const app = $('#pinApp').value.trim(), sec = $('#pinSecret').value.trim(), mode = $('#pinEnv').value;
+  if (!app || !sec) return note('Fill in the Pinterest App ID and App secret key first.', true);
+  try {
+    note('Saving your Pinterest app to the robot…');
+    await setSecret('PIN_APP_ID', app); await setSecret('PIN_APP_SECRET', sec);
+    await setSecret('PIN_ENV', mode); await setSecret('PIN_KEY', randomB64(32));
+    const state = randomB64(18);
+    sessionStorage.setItem('sagehub.pinState', state);
+    cfg.pinApp = app; cfg.pinEnv = mode; saveCfg(); $('#pinSecret').value = '';
+    location.href = 'https://www.pinterest.com/oauth/?' + new URLSearchParams({client_id: app, redirect_uri: hubUrl(), response_type: 'code', scope: PIN_SCOPES, state});
+  } catch (e) { note(e.message, true); }
+}
+async function pinReturn() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return false;
+  const code = q.get('code'), state = q.get('state'), want = sessionStorage.getItem('sagehub.pinState');
+  history.replaceState(null, '', hubUrl());
+  sessionStorage.removeItem('sagehub.pinState');
+  show('accounts');
+  if (!code) { note('Pinterest sign-in was cancelled.', true); return true; }
+  if (!want || state !== want) { note('That Pinterest sign-in did not start from this Hub, so I ignored it. Try Sign in with Pinterest again.', true); return true; }
+  try {
+    await setSecret('PIN_CODE', code);
+    await gh('actions/workflows/pinterest-connect.yml/dispatches', {method: 'POST', body: JSON.stringify({ref: 'main', inputs: {redirect_uri: hubUrl()}})});
+    pinMsg = 'Signed in to Pinterest. Your boards show up here in about a minute.'; note(pinMsg);
+    setTimeout(() => { pinMsg = ''; }, 150000);
+    [45000, 75000, 120000].forEach(t => setTimeout(refresh, t));
+  } catch (e) { note(e.message, true); }
+  return true;
+}
+
 /* ---------- wiring ---------- */
 function show(v) { $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v)); $$('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); }
 $$('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.v)));
@@ -496,7 +562,7 @@ $('#week').addEventListener('click', e => { const c = e.target.closest('.chip'),
 $('#list').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'), du = e.target.closest('[data-dup]');
   if (ed) openEditor(posts.find(p => p.id === ed.dataset.edit));
-  if (du) { const src = posts.find(p => p.id === du.dataset.dup); openEditor(null); media = src.media.slice(); drawMedia(); $('#fId').value = src.id + '-B'; $('#fCap').value = src.caption || ''; $('#fTags').value = src.hashtags || ''; $('#fCom').value = src.first_comment || ''; counts(); }
+  if (du) { const src = posts.find(p => p.id === du.dataset.dup); openEditor(null); media = src.media.slice(); drawMedia(); $('#fId').value = src.id + '-B'; $('#fCap').value = src.caption || ''; $('#fTags').value = src.hashtags || ''; $('#fCom').value = src.first_comment || ''; $('#fPinLink').value = src.pin_link || ''; $('#fPinCover').value = src.pin_cover || ''; counts(); }
 });
 $('#filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; $$('#filters .btn').forEach(x => x.setAttribute('aria-pressed', x === b)); renderList(); });
 $('#search').addEventListener('input', renderList);
@@ -526,6 +592,7 @@ $('#runNow').addEventListener('click', async () => { try { await gh('actions/wor
 $('#fbFind').addEventListener('click', fbFind);
 $('#fbPicks').addEventListener('click', e => { if (e.target.id === 'fbSave') fbSave(); });
 $('#ytSave').addEventListener('click', ytSave);
+$('#pinGo').addEventListener('click', pinGo);
 
 const zones = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : ['America/New_York', 'America/Chicago', 'America/Los_Angeles', 'Europe/London', 'Asia/Shanghai']);
 $('#tz').innerHTML = zones.map(z => `<option${z === cfg.tz ? ' selected' : ''}>${esc(z)}</option>`).join('');
@@ -538,7 +605,9 @@ $('#saveSet').addEventListener('click', () => {
   cfg.slots = ['#s1', '#s2', '#s3'].map(s => $(s).value || '12:00');
   saveCfg(); note('Settings saved.'); show('week'); refresh();
 });
-refresh(); setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 120000);
+$('#pinApp').value = cfg.pinApp || ''; $('#pinEnv').value = cfg.pinEnv || 'sandbox';
+pinReturn().then(back => { refresh().then(() => { if (back) show('accounts'); }); });
+setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 120000);
 }
 </script>
 </body>

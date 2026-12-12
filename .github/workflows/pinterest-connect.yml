@@ -1,0 +1,55 @@
+name: Connect Pinterest
+
+# Started by the Hub right after you sign in to Pinterest.
+on:
+  workflow_dispatch:
+    inputs:
+      redirect_uri:
+        description: "The Hub address Pinterest sent you back to"
+        required: true
+
+concurrency:
+  group: sage-post-robot      # never runs at the same time as the posting robot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet requests==2.32.3 cryptography==44.0.0
+
+      - name: Swap the sign-in code for tokens and list boards
+        run: python publisher/pinterest_connect.py
+        env:
+          REDIRECT_URI: ${{ inputs.redirect_uri }}
+          PIN_APP_ID: ${{ secrets.PIN_APP_ID }}
+          PIN_APP_SECRET: ${{ secrets.PIN_APP_SECRET }}
+          PIN_KEY: ${{ secrets.PIN_KEY }}
+          PIN_ENV: ${{ secrets.PIN_ENV }}
+          PIN_CODE: ${{ secrets.PIN_CODE }}
+
+      - name: Save for the Hub
+        run: |
+          git config user.name "Sage Post Robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add status.json accounts.json
+          if [ -f pinterest.enc ]; then git add pinterest.enc; fi
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Robot: connect Pinterest"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
