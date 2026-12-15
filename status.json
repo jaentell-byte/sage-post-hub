@@ -132,6 +132,17 @@
       "video_id": "2414198152681291"
     }
   },
+  "J4B-V20": {
+    "fb:1502552602945132": {
+      "at": "2026-12-15T00:10:28Z",
+      "comment": "pending",
+      "id": "122107124397574414",
+      "link": "https://www.facebook.com/reel/1024689556792462",
+      "state": "posted",
+      "tries": 1,
+      "video_id": "1024689556792462"
+    }
+  },
   "J4B-V21": {
     "fb:1502552602945132": {
       "at": "2026-12-14T14:32:26Z",
@@ -157,6 +168,16 @@
       "comment": "done",
       "id": "18142447300657039",
       "link": "https://www.instagram.com/p/Dg7yICFl9Zh/",
+      "state": "posted",
+      "tries": 1
+    }
+  },
+  "J4Y-FREE-D": {
+    "fb:1389369240928024": {
+      "at": "2026-12-15T00:11:28Z",
+      "comment": "done",
+      "id": "1389369240928024_122120299575538132",
+      "link": "https://www.facebook.com/1389369240928024_122120299575538132",
       "state": "posted",
       "tries": 1
     }
@@ -366,6 +387,26 @@
       "state": "posted",
       "tries": 1,
       "video_id": "1154101404206271"
+    }
+  },
+  "WS-SAI-06": {
+    "fb:1513282511866881": {
+      "at": "2026-12-15T00:10:33Z",
+      "comment": "done",
+      "id": "1513282511866881_122109307041570850",
+      "link": "https://www.facebook.com/1513282511866881_122109307041570850",
+      "state": "posted",
+      "tries": 1
+    }
+  },
+  "WS-STORY-01": {
+    "ig:17841403285652689": {
+      "at": "2026-12-15T00:11:22Z",
+      "comment": "done",
+      "id": "18127696694472980",
+      "link": "https://www.instagram.com/p/Dg8teXbF9u8/",
+      "state": "posted",
+      "tries": 1
     }
   },
   "_actions": {
