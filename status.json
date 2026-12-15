@@ -165,6 +165,17 @@
       "video_id": "1207246021732824"
     }
   },
+  "J4B-V22": {
+    "fb:1502552602945132": {
+      "at": "2026-12-15T14:52:26Z",
+      "comment": "pending",
+      "id": "122107876809574414",
+      "link": "https://www.facebook.com/reel/2101496313852041",
+      "state": "posted",
+      "tries": 1,
+      "video_id": "2101496313852041"
+    }
+  },
   "J4Y-FREE-A": {
     "fb:1389369240928024": {
       "at": "2026-12-14T15:33:05Z",
@@ -408,6 +419,17 @@
       "link": "https://www.facebook.com/1513282511866881_122109307041570850",
       "state": "posted",
       "tries": 1
+    }
+  },
+  "WS-SAI-07": {
+    "fb:1513282511866881": {
+      "at": "2026-12-15T14:52:35Z",
+      "comment": "pending",
+      "id": "122109669885570850",
+      "link": "https://www.facebook.com/reel/1146974664791208",
+      "state": "posted",
+      "tries": 1,
+      "video_id": "1146974664791208"
     }
   },
   "WS-STORY-01": {
