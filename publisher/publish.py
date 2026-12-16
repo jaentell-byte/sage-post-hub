@@ -439,7 +439,7 @@ def run(queue, status, t, live=None):
 
 
 def run_actions(queue, status):
-    """One-off jobs from queue.json "actions": list_posts / delete_post on a Facebook Page.
+    """One-off jobs from queue.json "actions": list_posts / page_info / delete_post on a Facebook Page.
     Each action runs once; its result is stored in status["_actions"][id]."""
     done = status.setdefault("_actions", {})
     changed = False
@@ -462,6 +462,12 @@ def run_actions(queue, status):
                                "text": (x.get("message") or "")[:160]} for x in d.get("data", [])]
                     url, params = d.get("paging", {}).get("next"), None
                 res.update(state="done", posts=items)
+            elif a.get("type") == "page_info":
+                d = call("GET", f"{G}/{ident}", params={
+                    "fields": "name,instagram_business_account{id,username,name,media_count},"
+                              "connected_instagram_account{id,username}",
+                    "access_token": tok})
+                res.update(state="done", info=d)
             elif a.get("type") == "delete_post":
                 call("DELETE", f"{G}/{a['post_id']}", params={"access_token": tok})
                 res.update(state="done", deleted=a["post_id"])

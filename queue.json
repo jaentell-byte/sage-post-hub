@@ -1051,6 +1051,11 @@
       "id": "list-j4y-1",
       "type": "list_posts",
       "account": "fb:1389369240928024"
+    },
+    {
+      "id": "j4b-page-info-1",
+      "type": "page_info",
+      "account": "fb:1502552602945132"
     }
   ]
 }
