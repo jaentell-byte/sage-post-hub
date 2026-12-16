@@ -146,7 +146,7 @@
   "J4B-V18": {
     "fb:1502552602945132": {
       "at": "2026-12-16T00:44:48Z",
-      "comment": "pending",
+      "comment": "done",
       "id": "122108346465574414",
       "link": "https://www.facebook.com/reel/1577814200959282",
       "state": "posted",
@@ -504,6 +504,14 @@
     }
   },
   "_actions": {
+    "j4b-page-info-1": {
+      "at": "2026-12-16T00:54:47Z",
+      "info": {
+        "id": "1502552602945132",
+        "name": "Just 4 Baby"
+      },
+      "state": "done"
+    },
     "list-j4y-1": {
       "at": "2026-12-10T15:44:02Z",
       "posts": [
