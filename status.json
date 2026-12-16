@@ -691,6 +691,40 @@
         }
       ],
       "state": "done"
+    },
+    "page-info-1389369240928024": {
+      "at": "2026-12-16T00:56:15Z",
+      "info": {
+        "connected_instagram_account": {
+          "id": "17841403285652689",
+          "username": "jaentell"
+        },
+        "id": "1389369240928024",
+        "instagram_business_account": {
+          "id": "17841403285652689",
+          "media_count": 58,
+          "name": "Jaentell Schlebusch",
+          "username": "jaentell"
+        },
+        "name": "Just 4 You Digital and Gifts"
+      },
+      "state": "done"
+    },
+    "page-info-1513282511866881": {
+      "at": "2026-12-16T00:56:14Z",
+      "info": {
+        "id": "1513282511866881",
+        "name": "Sage AI"
+      },
+      "state": "done"
+    },
+    "page-info-494289013765626": {
+      "at": "2026-12-16T00:56:15Z",
+      "info": {
+        "id": "494289013765626",
+        "name": "Goldens Happy Wags"
+      },
+      "state": "done"
     }
   }
 }
