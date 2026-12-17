@@ -605,6 +605,23 @@
       },
       "state": "done"
     },
+    "j4b-page-info-2": {
+      "at": "2026-12-17T09:07:37Z",
+      "info": {
+        "connected_instagram_account": {
+          "id": "17841415147117690",
+          "username": "just4babyshop"
+        },
+        "id": "1502552602945132",
+        "instagram_business_account": {
+          "id": "17841415147117690",
+          "media_count": 2,
+          "username": "just4babyshop"
+        },
+        "name": "Just 4 Baby"
+      },
+      "state": "done"
+    },
     "list-j4y-1": {
       "at": "2026-12-10T15:44:02Z",
       "posts": [
