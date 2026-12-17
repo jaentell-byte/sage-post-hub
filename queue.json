@@ -1132,6 +1132,11 @@
       "id": "j4b-page-info-2",
       "type": "page_info",
       "account": "fb:1502552602945132"
+    },
+    {
+      "id": "j4b-ig-info-1",
+      "type": "ig_info",
+      "account": "ig:17841415147117690"
     }
   ]
 }

@@ -341,8 +341,28 @@ def accounts():
     return _ACCOUNTS
 
 
+def linked_via():
+    """accounts.json entries with "via": an Instagram linked to a connected Facebook Page.
+    Posts use that Page's token until the Instagram is ticked in the Hub itself."""
+    out = {}
+    for a in load(os.path.join(ROOT, "accounts.json"), []):
+        if isinstance(a, dict) and a.get("via") and a.get("key"):
+            out[a["key"]] = a["via"]
+    return out
+
+
+def token_for(key):
+    tok = accounts().get(key, {}).get("token")
+    if not tok and key in linked_via():
+        tok = accounts().get(linked_via()[key], {}).get("token")
+    return tok
+
+
 def connected():
     live = set(accounts())
+    for key, via in linked_via().items():
+        if via in live:
+            live.add(key)
     if env("YT_CLIENT_ID") and env("YT_CLIENT_SECRET") and env("YT_REFRESH_TOKEN"):
         live.add("yt")
     if pin_tokens():
@@ -361,7 +381,7 @@ def try_comment(plat, s, text):
     kind, _ = split_key(plat)
     try:
         # Facebook reels take comments on the video, not on the reel post id.
-        COMMENTERS[kind](s.get("video_id") or s["id"], text, accounts().get(plat, {}).get("token"))
+        COMMENTERS[kind](s.get("video_id") or s["id"], text, token_for(plat))
         s["comment"] = "done"
         s.pop("comment_error", None)
     except Exception as e:  # noqa: BLE001 - any failure is retried next run
@@ -417,7 +437,7 @@ def run(queue, status, t, live=None):
 
             s["tries"] = s.get("tries", 0) + 1
             try:
-                res = POSTERS[kind](p, ident, accounts().get(plat, {}).get("token"))
+                res = POSTERS[kind](p, ident, token_for(plat))
                 s.update(state="posted", at=stamp(), id=res["id"], link=res.get("link"))
                 if res.get("video_id"):
                     s["video_id"] = res["video_id"]
@@ -447,10 +467,17 @@ def run_actions(queue, status):
         aid, acc = a.get("id"), a.get("account", "")
         if not aid or aid in done:
             continue
-        tok = accounts().get(acc, {}).get("token")
+        tok = token_for(acc)
         kind, ident = split_key(acc)
         res = {"at": stamp()}
         try:
+            if a.get("type") == "ig_info" and tok and kind == "ig":
+                d = call("GET", f"{G}/{ident}", params={"fields": "id,username,media_count", "access_token": tok})
+                res.update(state="done", info=d)
+                done[aid] = res
+                changed = True
+                print(f"ACTION {aid}: {res['state']}")
+                continue
             if not tok or kind != "fb":
                 raise PostError("Account not connected or not a Facebook Page")
             if a.get("type") == "list_posts":
