@@ -142,6 +142,16 @@
       "tries": 1
     }
   },
+  "J4B-IG-03": {
+    "ig:17841415147117690": {
+      "at": "2026-12-18T00:53:28Z",
+      "comment": "done",
+      "id": "17950284867372563",
+      "link": "https://www.instagram.com/reel/DhEgp6OC2nf/",
+      "state": "posted",
+      "tries": 1
+    }
+  },
   "J4B-MOM-01": {
     "fb:1502552602945132": {
       "at": "2026-12-16T04:58:33Z",
@@ -612,6 +622,26 @@
       "comment": "done",
       "id": "18142387909645390",
       "link": "https://www.instagram.com/p/DhB3szfD0Xj/",
+      "state": "posted",
+      "tries": 1
+    }
+  },
+  "WS-SELL-02": {
+    "ig:17841403285652689": {
+      "at": "2026-12-18T00:53:50Z",
+      "comment": "done",
+      "id": "18114363703928114",
+      "link": "https://www.instagram.com/p/DhEgt2kFR0v/",
+      "state": "posted",
+      "tries": 1
+    }
+  },
+  "WS-SELL-02-FB": {
+    "fb:1513282511866881": {
+      "at": "2026-12-18T00:53:57Z",
+      "comment": "done",
+      "id": "1513282511866881_122110780857570850",
+      "link": "https://www.facebook.com/1513282511866881_122110780857570850",
       "state": "posted",
       "tries": 1
     }
